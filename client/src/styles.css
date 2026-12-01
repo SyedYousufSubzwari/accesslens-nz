@@ -276,3 +276,40 @@ dl.tech dt {
 dl.tech dd {
     margin: 0;
 }
+
+/* A row of buttons that wraps onto the next line on a narrow screen. */
+.button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+/* The CSV download is a link, but it looks like a button. */
+a.button {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+a.button:hover {
+    background: var(--primary-dark);
+    border-color: var(--primary-dark);
+}
+
+a.button.secondary {
+    color: var(--primary);
+    background: var(--bg);
+}
+
+a.button.secondary:hover {
+    background: var(--panel);
+}
+
+.compare-list {
+    padding-left: 1.25rem;
+}
+
+.compare-list li {
+    margin-bottom: 1rem;
+}

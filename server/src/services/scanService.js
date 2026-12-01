@@ -16,7 +16,9 @@ const MAX_SCANS_PER_HOUR = Number(process.env.MAX_SCANS_PER_HOUR) || 10;
 const DEFAULT_RULE = { effortBand: 'medium', barrierWeight: 1.0 };
 
 // Checks the address and the rate limit, then puts a new scan in the queue.
-async function submitScan(userId, rawUrl) {
+// New scans and rescans both go through here, so both get the same checks.
+// baselineScanId is only given for a rescan.
+async function queueScan(userId, rawUrl, baselineScanId) {
     const check = await validateUrl(rawUrl);
     if (!check.ok) {
         throw new AppError('URL_NOT_ALLOWED', check.reason, 400);
@@ -31,7 +33,27 @@ async function submitScan(userId, rawUrl) {
         );
     }
 
-    return scanRepository.createScan({ userId, url: check.url });
+    return scanRepository.createScan({ userId, url: check.url, baselineScanId });
+}
+
+// A brand new scan of an address the user typed.
+async function submitScan(userId, rawUrl) {
+    return queueScan(userId, rawUrl);
+}
+
+// Scans the same page again, with the earlier scan as the baseline.
+// Returns null if the earlier scan does not exist or is not the user's.
+async function submitRescan(userId, baselineScanId) {
+    const baseline = await scanRepository.getScanForUser(baselineScanId, userId);
+    if (!baseline) return null;
+
+    // We can only compare against a scan that finished. A failed baseline has no results.
+    if (baseline.status !== 'complete') {
+        throw new AppError('NOT_READY', 'You can only scan again after a scan has finished.', 409);
+    }
+
+    // The address is checked again, because the site's DNS could have changed since the first scan.
+    return queueScan(userId, baseline.url, baseline.id);
 }
 
 // Returns the status of one of the user's scans, or null if it does not exist or is not theirs.
@@ -52,6 +74,7 @@ async function getScanStatus(scanId, userId) {
         errorMessage: scan.error_message,
         aheadOfYou,
         totalAffected: scan.total_affected,
+        baselineScanId: scan.baseline_scan_id, // set when this scan is a rescan, so the screen shows a comparison
         queuedAt: scan.queued_at,
         completedAt: scan.completed_at,
     };
@@ -83,6 +106,7 @@ async function processScan(scanId) {
     } catch (err) {
         // A ScanError already has a message that is safe to show. Anything else is a bug,
         // so we log the details for ourselves and show the user a general message.
+        // A failed rescan never touches the baseline scan, because the baseline is a separate row.
         let message = 'Something went wrong while saving the scan.';
         if (err instanceof ScanError) {
         message = err.message;
@@ -93,4 +117,4 @@ async function processScan(scanId) {
     }
 }
 
-module.exports = { submitScan, getScanStatus, processScan };
+module.exports = { submitScan, submitRescan, getScanStatus, processScan };

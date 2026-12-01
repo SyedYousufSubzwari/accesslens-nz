@@ -39,4 +39,6 @@ export const api = {
     submitScan: (url) => request('POST', '/scans', { url }),
     getScan: (id) => request('GET', `/scans/${id}`),
     getReport: (id) => request('GET', `/scans/${id}/report`),
+    rescan: (id) => request('POST', `/scans/${id}/rescan`),
+    getComparison: (id) => request('GET', `/scans/${id}/comparison`),
 };

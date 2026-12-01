@@ -7,12 +7,11 @@ function clean(text) {
     return String(text).replace(/\u0000/g, '');
 }
 
-// Adds a new scan in the 'queued' state and returns its row.
+// Adds a new scan to the queue.
+// baselineScanId is only set for a rescan. It points at the earlier scan we compare against.
 async function createScan({ userId, url, baselineScanId = null }) {
     const result = await pool.query(
-        `INSERT INTO scans (user_id, url, baseline_scan_id)
-        VALUES ($1, $2, $3)
-        RETURNING *`,
+        "INSERT INTO scans (user_id, url, status, baseline_scan_id) VALUES ($1, $2, 'queued', $3) RETURNING *",
         [userId, url, baselineScanId]
     );
     return result.rows[0];

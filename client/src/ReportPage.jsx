@@ -19,10 +19,13 @@ const BUILDERS = [
 ];
 
 // Loads and shows the finished report for one scan.
-export default function ReportPage({ scanId, onNewScan, onSessionEnded }) {
+// onRescan is called with the new scan's ID after the user asks to scan the page again.
+export default function ReportPage({ scanId, onNewScan, onRescan, onSessionEnded }) {
     const [report, setReport] = useState(null); // null until the report arrives
     const [error, setError] = useState('');
     const [builder, setBuilder] = useState('general'); // changes which fix steps we show
+    const [rescanBusy, setRescanBusy] = useState(false);
+    const [rescanError, setRescanError] = useState('');
 
     const headingRef = useRef(null);
     useEffect(() => {
@@ -48,6 +51,19 @@ export default function ReportPage({ scanId, onNewScan, onSessionEnded }) {
         stopped = true;
         };
     }, [scanId]);
+
+    // Starts a rescan of this page. This scan becomes the baseline we compare against.
+    async function handleRescan() {
+        setRescanError('');
+        setRescanBusy(true);
+        try {
+        const data = await api.rescan(scanId);
+        onRescan(data.scan.id); // the screen changes to the waiting page
+        } catch (err) {
+        setRescanError(err.message); // for example the 10 scans an hour limit
+        setRescanBusy(false);
+        }
+    }
 
     return (
         <div>
@@ -133,9 +149,29 @@ export default function ReportPage({ scanId, onNewScan, onSessionEnded }) {
                 treat this report as a starting point.
             </p>
 
-            <button type="button" onClick={onNewScan}>
-                Scan another page
-            </button>
+            <section className="report-group">
+                <h2>What next?</h2>
+                <p>Made some changes? Scan the page again to see what you fixed.</p>
+
+                {rescanError && (
+                <p className="error" role="alert">
+                    {rescanError}
+                </p>
+                )}
+
+                <div className="button-row">
+                <button type="button" onClick={handleRescan} disabled={rescanBusy}>
+                    {rescanBusy ? 'Please wait...' : 'Scan this page again'}
+                </button>
+                {/* A normal link. The server sends the file as a download, and the login cookie goes with it. */}
+                <a className="button secondary" href={`/api/scans/${scanId}/report.csv`}>
+                    Download as a spreadsheet (CSV)
+                </a>
+                <button type="button" className="secondary" onClick={onNewScan}>
+                    Scan another page
+                </button>
+                </div>
+            </section>
             </>
         )}
         </div>

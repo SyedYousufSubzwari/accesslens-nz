@@ -41,7 +41,7 @@ export default function WaitingPage({ scanId, onComplete, onBack, onSessionEnded
             setProblem('');
 
             if (data.scan.status === 'complete') {
-            onComplete();
+            onComplete(data.scan); // passes the scan on, so App knows if it was a rescan
             return; // finished, so no more checks
             }
             if (data.scan.status === 'failed') {

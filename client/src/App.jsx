@@ -4,11 +4,12 @@ import AuthForm from './AuthForm.jsx';
 import SubmitPage from './SubmitPage.jsx';
 import WaitingPage from './WaitingPage.jsx';
 import ReportPage from './ReportPage.jsx';
+import ComparisonPage from './ComparisonPage.jsx';
 
 export default function App() {
     // undefined = still asking the server, null = signed out, an object = signed in
     const [user, setUser] = useState(undefined);
-    // Which screen to show once signed in: 'submit', 'waiting' or 'report'
+    // Which screen to show once signed in: 'submit', 'waiting', 'report' or 'comparison'
     const [screen, setScreen] = useState('submit');
     // The ID of the scan we are waiting for, or showing
     const [scanId, setScanId] = useState(null);
@@ -36,6 +37,12 @@ export default function App() {
         endSession();
     }
 
+    // Used by both the submit screen and the report's "scan again" button.
+    function showWaiting(id) {
+        setScanId(id);
+        setScreen('waiting');
+    }
+
     if (user === undefined) {
         return (
         <main className="container">
@@ -60,19 +67,13 @@ export default function App() {
         <main className="container">
             {!user && <AuthForm onSignedIn={setUser} />}
 
-            {user && screen === 'submit' && (
-            <SubmitPage
-                onSubmitted={(id) => {
-                setScanId(id);
-                setScreen('waiting');
-                }}
-            />
-            )}
+            {user && screen === 'submit' && <SubmitPage onSubmitted={showWaiting} />}
 
             {user && screen === 'waiting' && (
             <WaitingPage
                 scanId={scanId}
-                onComplete={() => setScreen('report')}
+                // A rescan has a baseline, so it ends on the comparison. A normal scan ends on the report.
+                onComplete={(scan) => setScreen(scan.baselineScanId ? 'comparison' : 'report')}
                 onBack={() => setScreen('submit')}
                 onSessionEnded={endSession}
             />
@@ -81,6 +82,16 @@ export default function App() {
             {user && screen === 'report' && (
             <ReportPage
                 scanId={scanId}
+                onNewScan={() => setScreen('submit')}
+                onRescan={showWaiting}
+                onSessionEnded={endSession}
+            />
+            )}
+
+            {user && screen === 'comparison' && (
+            <ComparisonPage
+                scanId={scanId}
+                onViewReport={() => setScreen('report')}
                 onNewScan={() => setScreen('submit')}
                 onSessionEnded={endSession}
             />
