@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------
 // Guidance entries for the six most common failure types (FR-08),
-// plus one fallback entry for every other rule.
+// plus one for select-name (drop-down lists) and one fallback entry for every other rule.
 // The key (ruleId) is the axe-core rule ID.
 //
 // Content rules every entry must follow (NFR-05):
@@ -12,6 +12,16 @@
 //
 // barrierWeight and effortBand are the author's own starting values (Section 4.4.4):
 //   1.50 = blocks access, 1.25 = makes content hard to read, 1.00 = structure and navigation.
+//
+// What each field is used for:
+//   ruleId        which axe-core rule this entry explains
+//   title         the short heading on the problem card
+//   whatIsWrong   what the problem is, in plain words
+//   whoItAffects  the people who are held back by it
+//   fixSteps      numbered steps that work on any site
+//   builderNotes  replacement steps for Wix, Squarespace and WordPress, or null if the steps are the same
+//   effortBand    how much work the fix is: low, medium or high
+//   barrierWeight how badly it blocks people, used in the priority score
 // ---------------------------------------------------------------
 
 const guidanceEntries = [
@@ -173,6 +183,26 @@ const guidanceEntries = [
         },
         effortBand: 'low',
         barrierWeight: 1.25,
+    },
+    {
+        // Added after the first scans of the W3C demo site. A drop-down list with no label hides
+        // what the list is for, the same barrier as the label rule, so it has the same weight (1.5).
+        // The builder steps are left out (null) because we have not checked them in each editor.
+        ruleId: 'select-name',
+        title: 'Drop-down lists need a label',
+        whatIsWrong:
+        'Some drop-down lists have no label. A screen reader cannot say what the list is for.',
+        whoItAffects:
+        'People who use a screen reader. People who use voice control to click things by name.',
+        fixSteps: [
+        'Find each drop-down list the report lists.',
+        'Add a short label that says what the list is for, such as Country.',
+        'Make sure people can see the label next to the list, or add it in the field settings.',
+        'Save and publish the page.',
+        ],
+        builderNotes: null,
+        effortBand: 'low',
+        barrierWeight: 1.5,
     },
     {
         // The fallback is used for every rule that has no entry above.
