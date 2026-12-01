@@ -94,4 +94,65 @@ async function saveResults(scanId, { engineVersion, incompleteCount, violations 
     }
 }
 
-module.exports = { createScan, getScanById, markRunning, markFailed, saveResults };
+// How many scans has this user started in the last hour? Used for the rate limit.
+// count(*) returns a big number as text, so ::int turns it into a normal number.
+async function countRecentScans(userId) {
+    const result = await pool.query(
+        "SELECT count(*)::int AS total FROM scans WHERE user_id = $1 AND queued_at > now() - interval '1 hour'",
+        [userId]
+    );
+    return result.rows[0].total;
+}
+
+// Returns the scan only if it belongs to this user. Other people's scans look like they do not exist.
+async function getScanForUser(scanId, userId) {
+    const result = await pool.query('SELECT * FROM scans WHERE id = $1 AND user_id = $2', [scanId, userId]);
+    return result.rows[0] || null;
+}
+
+// How many scans are in front of this one (queued earlier, or running right now)?
+async function countScansAhead(scan) {
+    const result = await pool.query(
+        "SELECT count(*)::int AS total FROM scans WHERE status IN ('queued', 'running') AND queued_at < $1",
+        [scan.queued_at]
+    );
+    return result.rows[0].total;
+}
+
+// Takes the OLDEST queued scan and marks it running, in one step.
+// FOR UPDATE SKIP LOCKED means two workers could never grab the same scan.
+// ORDER BY queued_at gives first in, first out (FIFO).
+async function claimNextQueuedScan() {
+    const result = await pool.query(
+        `UPDATE scans SET status = 'running', started_at = now()
+        WHERE id = (
+        SELECT id FROM scans WHERE status = 'queued'
+        ORDER BY queued_at ASC LIMIT 1
+        FOR UPDATE SKIP LOCKED
+        )
+        RETURNING *`
+    );
+    return result.rows[0] || null; // null when the queue is empty
+}
+
+// If the server stopped in the middle of a scan, that scan is stuck as "running".
+// At startup we put those back in the queue so they run again.
+async function resetStuckScans() {
+    const result = await pool.query(
+        "UPDATE scans SET status = 'queued', started_at = NULL WHERE status = 'running'"
+    );
+    return result.rowCount;
+}
+
+module.exports = {
+    createScan,
+    getScanById,
+    markRunning,
+    markFailed,
+    saveResults,
+    countRecentScans,
+    getScanForUser,
+    countScansAhead,
+    claimNextQueuedScan,
+    resetStuckScans,
+};
