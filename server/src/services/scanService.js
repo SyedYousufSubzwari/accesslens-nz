@@ -7,7 +7,10 @@ const { scoreViolation } = require('./scoring');
 const { validateUrl } = require('./urlValidator');
 const AppError = require('../utils/AppError');
 
-const MAX_SCANS_PER_HOUR = 10; // the rate limit from Section 4.4.3
+// The rate limit from Section 4.4.3. The default is 10 scans an hour.
+// For local testing we can raise it with MAX_SCANS_PER_HOUR in server/.env.
+// On Render we do not set it, so the real limit applies to everyone online.
+const MAX_SCANS_PER_HOUR = Number(process.env.MAX_SCANS_PER_HOUR) || 10;
 
 // Used if the database has no fallback entry at all.
 const DEFAULT_RULE = { effortBand: 'medium', barrierWeight: 1.0 };

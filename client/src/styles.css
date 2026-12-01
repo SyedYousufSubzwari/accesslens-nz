@@ -1,0 +1,278 @@
+/* Colours are defined once here and used everywhere below. */
+:root {
+    --text: #1a1a1a;
+    --muted: #4a4a4a;
+    --bg: #ffffff;
+    --panel: #f4f6f8;
+    --border: #c9d1d9;
+    --primary: #0b5cad;
+    --primary-dark: #084480;
+    --danger: #b42318;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 1.0625rem; /* a little bigger than the default, easier to read */
+    line-height: 1.6;
+    color: var(--text);
+    background: var(--bg);
+}
+
+/* Keeps the page a comfortable reading width and centred. */
+.container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+}
+
+h1,
+h2,
+h3 {
+    line-height: 1.25;
+}
+
+/* A clear outline on whatever has keyboard focus. Never remove this. */
+:focus-visible {
+    outline: 3px solid var(--text);
+    outline-offset: 2px;
+}
+
+/* Buttons are at least 44px tall so they are easy to tap. */
+button,
+.button {
+    min-height: 44px;
+    padding: 0.5rem 1.25rem;
+    font: inherit;
+    font-weight: 600;
+    color: #ffffff;
+    background: var(--primary);
+    border: 2px solid var(--primary);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: var(--primary-dark);
+    border-color: var(--primary-dark);
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* A quieter button for secondary actions like "Log out". */
+button.secondary {
+    color: var(--primary);
+    background: var(--bg);
+}
+
+button.secondary:hover {
+    background: var(--panel);
+}
+
+/* Form fields: a label above, the box below. */
+.field {
+    margin-bottom: 1rem;
+}
+
+.field label {
+    display: block;
+    margin-bottom: 0.25rem;
+    font-weight: 600;
+}
+
+.field input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 2px solid var(--muted);
+    border-radius: 6px;
+}
+
+.hint {
+    margin: 0.25rem 0 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+}
+
+/* Error messages. The text says what is wrong, so we never rely on colour alone. */
+.error {
+    margin: 0 0 1rem;
+    padding: 0.75rem 1rem;
+    color: var(--danger);
+    background: var(--bg);
+    border: 2px solid var(--danger);
+    border-radius: 6px;
+}
+
+.card {
+    padding: 1.25rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+/* The bar across the top of every page. */
+.site-header {
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+}
+
+.header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+}
+
+.site-name {
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+/* A button that looks like a normal link, for "switch to the other form". */
+button.link-button,
+button.link-button:hover {
+    min-height: 44px;
+    padding: 0;
+    color: var(--primary);
+    font-weight: 400;
+    text-decoration: underline;
+    background: none;
+    border-color: transparent;
+}
+
+button.link-button:hover {
+    color: var(--primary-dark);
+}
+
+/* Long web addresses have no spaces, so we let them break to fit the screen. */
+.url-text {
+    font-weight: 600;
+    word-break: break-all;
+}
+
+/* We move focus to the page heading with code. It does not need a big outline, because
+   people do not tab to it. Everything people can click or type in keeps its outline. */
+h1[tabindex='-1']:focus {
+    outline: none;
+}
+
+/* Group colours. The group names are always written in words, so colour is only a bonus. */
+:root {
+    --first: #b42318;
+    --next: #a15c00;
+    --later: #1f6f43;
+}
+
+/* The builder picker looks the same as the text boxes. */
+.field select {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0.75rem;
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 2px solid var(--muted);
+    border-radius: 6px;
+}
+
+.report-group {
+    margin-top: 2rem;
+}
+
+.report-group-intro {
+    margin-top: 0;
+    color: var(--muted);
+}
+
+/* Each problem is a card with a coloured edge. */
+.problem {
+    margin: 1rem 0;
+    padding: 1rem 1.25rem;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left-width: 8px;
+    border-radius: 8px;
+}
+
+.problem-first {
+    border-left-color: var(--first);
+}
+.problem-next {
+    border-left-color: var(--next);
+}
+.problem-later {
+    border-left-color: var(--later);
+}
+
+.problem h3 {
+    margin-top: 0;
+}
+
+.problem h4 {
+    margin: 1rem 0 0.25rem;
+    font-size: 1rem;
+}
+
+.meta {
+    margin: 0;
+    color: var(--muted);
+}
+
+details {
+    margin-top: 1rem;
+}
+
+summary {
+    padding: 0.5rem 0;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.element-list {
+    padding-left: 1.25rem;
+}
+
+.element-list li {
+    margin-bottom: 0.75rem;
+}
+
+/* Code from other sites can be very long, so we let it wrap instead of scrolling sideways. */
+code {
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: 0.9rem;
+    word-break: break-all;
+}
+
+.selector {
+    display: block;
+    color: var(--muted);
+    font-size: 0.85rem;
+    word-break: break-all;
+}
+
+/* The technical details list: names on the left, values on the right. */
+dl.tech {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 1rem;
+}
+
+dl.tech dt {
+    font-weight: 600;
+}
+
+dl.tech dd {
+    margin: 0;
+}
