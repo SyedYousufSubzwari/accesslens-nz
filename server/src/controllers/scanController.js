@@ -2,6 +2,7 @@
 const scanService = require('../services/scanService');
 const AppError = require('../utils/AppError');
 const { sendError } = require('../utils/respond');
+const reportService = require('../services/reportService');
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -41,4 +42,20 @@ async function status(req, res) {
     }
 }
 
-module.exports = { submit, status };
+// GET /api/scans/:id/report  (the report page calls this once the scan is complete)
+async function report(req, res) {
+    try {
+        if (!UUID_PATTERN.test(req.params.id)) {
+        return sendError(res, 404, 'NOT_FOUND', 'We could not find that scan.');
+        }
+        const result = await reportService.getReport(req.params.id, req.user.id);
+        if (!result) {
+        return sendError(res, 404, 'NOT_FOUND', 'We could not find that scan.');
+        }
+        res.json({ report: result });
+    } catch (err) {
+        handleError(res, err); // a NOT_READY error becomes a 409 with a clear message
+    }
+}
+
+module.exports = { submit, status, report };

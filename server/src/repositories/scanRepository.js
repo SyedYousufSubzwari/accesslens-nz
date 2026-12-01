@@ -144,6 +144,40 @@ async function resetStuckScans() {
     return result.rowCount;
 }
 
+// Loads every violation of a scan together with its plain-language guidance.
+// Sorted so the highest score comes first. Ties go to the rule that affects more elements,
+// then to the rule ID, so the order is always the same when you reload the page.
+async function getReportViolations(scanId) {
+    const result = await pool.query(
+        `SELECT v.id, v.rule_id, v.wcag_criterion, v.impact, v.affected_count,
+                v.priority_score, v.priority_band, v.effort_band,
+                g.title, g.what_is_wrong, g.who_it_affects, g.fix_steps, g.builder_notes
+        FROM violations v
+        LEFT JOIN rule_guidance g ON g.rule_id = CASE
+        -- if we have guidance for this rule, use it. If not, use the 'fallback' entry.
+        WHEN EXISTS (SELECT 1 FROM rule_guidance WHERE rule_id = v.rule_id) THEN v.rule_id
+        ELSE 'fallback'
+        END
+        WHERE v.scan_id = $1
+        ORDER BY v.priority_score DESC, v.affected_count DESC, v.rule_id ASC`,
+        [scanId]
+    );
+    return result.rows;
+}
+
+// Loads the stored elements (up to 50 per violation) for every violation in the scan.
+// Elements belong to violations, so we join through the violations table to reach this scan.
+async function getReportElements(scanId) {
+    const result = await pool.query(
+        `SELECT e.violation_id, e.css_selector, e.html_snippet
+        FROM affected_elements e
+        JOIN violations v ON v.id = e.violation_id
+        WHERE v.scan_id = $1`,
+        [scanId]
+    );
+    return result.rows;
+}
+
 module.exports = {
     createScan,
     getScanById,
@@ -155,4 +189,6 @@ module.exports = {
     countScansAhead,
     claimNextQueuedScan,
     resetStuckScans,
+    getReportViolations,
+    getReportElements,
 };
