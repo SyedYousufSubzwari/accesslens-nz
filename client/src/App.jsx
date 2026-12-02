@@ -55,7 +55,11 @@ export default function App() {
         <>
         <header className="site-header">
             <div className="container header-row">
-            <span className="site-name">AccessLens NZ</span>
+            <div>
+                <span className="site-name">AccessLens NZ</span>
+                <span className="site-tagline">Accessibility checks for New Zealand small businesses</span>
+            </div>
+            {/* The Log out button only shows when someone is signed in */}
             {user && (
                 <button type="button" className="secondary" onClick={handleLogout}>
                 Log out
@@ -97,6 +101,13 @@ export default function App() {
             />
             )}
         </main>
+
+        {/* A footer is a landmark, which helps screen reader users move around the page. */}
+        <footer className="site-footer">
+            <div className="container">
+            <p>Made in Aotearoa New Zealand. A project for IT7745 at Whitecliffe.</p>
+            </div>
+        </footer>
         </>
     );
 }
