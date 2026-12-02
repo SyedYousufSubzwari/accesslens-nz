@@ -1,41 +1,44 @@
-// Batch tool (FR-16). It reads a list of URLs, scans each one (several times if you ask),
+// Batch tool (FR-16). Reads a list of URLs, scans each one (several times if I ask),
 // and writes two CSV files for the experiments:
 //   <name>-scans.csv       one row per scan: status, timings, counts
 //   <name>-violations.csv  one row per violation found, with score, band and rank
 //
-// It does NOT run the scans itself. It puts them in the queue (the scans table) through
+// Note to self: it does not run the scans itself. It puts them in the queue (the scans table) through
 // the same repository the web app uses, and the worker on Render runs them.
-// That way the timings are the real ones from the deployed tool.
+// That way the timings are the real ones from the deployed tool, which is what E1 needs.
 //
-// Usage (from the server folder):
-//   npm run batch -- batch-data/urls.csv --runs 10 --site https://YOUR-SERVICE.onrender.com
-require('dotenv').config(); // reads server/.env (DATABASE_URL and the optional settings below)
+// Usage (from the server folder). PowerShell eats the double dash after npm run, so I call node directly:
+//   node scripts/batch.js batch-data/urls.csv --runs 10 --site https://YOUR-SERVICE.onrender.com
+// reads server/.env (DATABASE_URL and the optional settings below). Remember: this points at the Neon database,
+// the same one Render uses, so batch scans really do land in the live data.
+require('dotenv').config();
 
 const fs = require('fs');
 const path = require('path');
 const scanRepository = require('../src/repositories/scanRepository');
 const userRepository = require('../src/repositories/userRepository');
 const { validateUrl } = require('../src/services/urlValidator');
-const { cell } = require('../src/services/csvExport'); // the same safe-cell function the CSV download uses
+const { cell } = require('../src/services/csvExport'); // same safe cell function the CSV download uses
 
-// The account the batch scans belong to. Register it once on the site, then it is found here by email.
+// The account the batch scans belong to. Register it once on the live site, then it gets found here by email.
 const BATCH_USER_EMAIL = process.env.BATCH_USER_EMAIL || 'batch@example.nz';
 
-const POLL_MS = 2000; // how often we check on a scan
-const GIVE_UP_MS = 5 * 60 * 1000; // stop waiting for one scan after 5 minutes
-const KEEP_AWAKE_MS = 4 * 60 * 1000; // Render sleeps after 15 minutes, so we ping well before that
+const POLL_MS = 2000; // how often to check on a scan
+const GIVE_UP_MS = 5 * 60 * 1000; // stop waiting for one scan after 5 minutes (a normal scan takes seconds)
+const KEEP_AWAKE_MS = 4 * 60 * 1000; // Render sleeps after 15 minutes, so ping well before that
 
 function sleep(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-// Seconds between two timestamps, to 2 decimals. Empty if either is missing.
+// Seconds between two timestamps, to 2 decimals. Empty if either is missing. This is how queue_wait_s, scan_s and
+// total_s are worked out.
 function seconds(from, to) {
     if (!from || !to) return '';
     return ((new Date(to) - new Date(from)) / 1000).toFixed(2);
 }
 
-// Reads the command line: the file name, then --runs, --site and --out.
+// Reads the command line: the file name, then --runs, --site and --out. --site falls back to RENDER_URL in .env.
 function readArguments(argv) {
     const args = { file: null, runs: 1, site: process.env.RENDER_URL || null, out: null };
     for (let i = 0; i < argv.length; i++) {
@@ -50,7 +53,8 @@ function readArguments(argv) {
 // Reads the URL list. One site per line: url,label (the label is optional).
 // Empty lines, lines starting with # and a header line that starts with "url" are skipped.
 function readUrlFile(file) {
-    const text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''); // strip the BOM Excel can add
+    // strip the BOM Excel can add at the start of the file
+    const text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
     const sites = [];
     for (const raw of text.split(/\r?\n/)) {
         const line = raw.trim();
@@ -61,11 +65,11 @@ function readUrlFile(file) {
         const url = comma === -1 ? line : line.slice(0, comma).trim();
         let label = comma === -1 ? '' : line.slice(comma + 1).trim();
         if (!label) {
-        try {
-            label = new URL(url).hostname; // no label given, so use the site name
-        } catch {
-            label = url;
-        }
+            try {
+                label = new URL(url).hostname; // no label given, so use the site name
+            } catch {
+                label = url;
+            }
         }
         sites.push({ url, label });
     }
@@ -77,12 +81,12 @@ function readUrlFile(file) {
 async function pingSite(site) {
     const started = Date.now();
     const response = await fetch(site.replace(/\/$/, '') + '/health', {
-        signal: AbortSignal.timeout(120000), // a cold start can take a minute or more
+        signal: AbortSignal.timeout(120000), // a cold start can take a minute or more, so allow up to 2 minutes
     });
     return { ok: response.ok, status: response.status, seconds: (Date.now() - started) / 1000 };
 }
 
-// Checks on a scan every 2 seconds until it finishes or we give up.
+// Checks on a scan every 2 seconds until it finishes or I give up.
 async function waitForScan(scanId) {
     const deadline = Date.now() + GIVE_UP_MS;
     let scan = await scanRepository.getScanById(scanId);
@@ -98,7 +102,7 @@ function startCsv(file, headers) {
     fs.writeFileSync(file, '\uFEFF' + headers.map(cell).join(',') + '\r\n');
 }
 
-// Adds one row to a CSV file. We write after every scan, so a crash never loses earlier results.
+// Adds one row to a CSV file. It writes after every scan, so a crash never loses the earlier results.
 function appendRow(file, values) {
     fs.appendFileSync(file, values.map(cell).join(',') + '\r\n');
 }
@@ -106,7 +110,9 @@ function appendRow(file, values) {
 async function main() {
     const args = readArguments(process.argv.slice(2));
     if (!args.file || !Number.isInteger(args.runs) || args.runs < 1 || !args.site || !/^https?:\/\//.test(args.site)) {
-        console.error('Usage: npm run batch -- <urls.csv> --runs <number> --site https://your-service.onrender.com');
+        console.error(
+            'Usage: node scripts/batch.js <urls.csv> --runs <number> --site https://your-service.onrender.com'
+        );
         process.exit(1);
     }
 
@@ -124,7 +130,7 @@ async function main() {
 
     console.log('Make sure your local server is stopped, or your laptop will steal scans from Render.');
 
-    // Wake the deployed site and record how long it took.
+    // Wake the deployed site and note how long it took. If it was asleep this is the cold start time for E1.
     console.log('Contacting ' + args.site + ' ...');
     const wake = await pingSite(args.site);
     console.log(`Server answered /health with ${wake.status} after ${wake.seconds.toFixed(1)} s.`);
@@ -133,10 +139,11 @@ async function main() {
         process.exit(1);
     }
 
-    // From now on, keep the site awake while the batch runs.
+    // From now on keep the site awake while the batch runs, so only the first scan sees a cold start.
     const keepAwake = setInterval(() => pingSite(args.site).catch(() => {}), KEEP_AWAKE_MS);
 
-    // Output files go in server/batch-data/ unless --out says otherwise.
+    // Output files go in server/batch-data/ unless --out says otherwise. That folder is in .gitignore, because it is
+    // just data.
     const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
     const prefix = args.out || path.join('batch-data', 'results-' + stamp);
     fs.mkdirSync(path.dirname(prefix), { recursive: true });
@@ -144,14 +151,36 @@ async function main() {
     const violationsFile = prefix + '-violations.csv';
 
     startCsv(scansFile, [
-        'label', 'url', 'run', 'scan_id', 'status', 'error_message',
-        'queued_at', 'started_at', 'completed_at',
-        'queue_wait_s', 'scan_s', 'total_s',
-        'engine_version', 'rule_types', 'total_affected', 'incomplete_count',
+        'label',
+        'url',
+        'run',
+        'scan_id',
+        'status',
+        'error_message',
+        'queued_at',
+        'started_at',
+        'completed_at',
+        'queue_wait_s',
+        'scan_s',
+        'total_s',
+        'engine_version',
+        'rule_types',
+        'total_affected',
+        'incomplete_count',
     ]);
     startCsv(violationsFile, [
-        'label', 'url', 'run', 'scan_id', 'rank', 'rule_id', 'impact', 'wcag_criterion',
-        'affected_count', 'priority_score', 'priority_band', 'effort_band',
+        'label',
+        'url',
+        'run',
+        'scan_id',
+        'rank',
+        'rule_id',
+        'impact',
+        'wcag_criterion',
+        'affected_count',
+        'priority_score',
+        'priority_band',
+        'effort_band',
     ]);
 
     const totalScans = sites.length * args.runs;
@@ -160,63 +189,83 @@ async function main() {
     let failed = 0;
     const scanTimes = [];
 
-    // One scan at a time, in order. Each site is scanned `runs` times in a row.
+    // One scan at a time, in order. Each site is scanned runs times in a row.
     for (const site of sites) {
-        const check = await validateUrl(site.url); // the same address check as the web app (SSRF protection)
+        const check = await validateUrl(site.url); // same address check as the web app (SSRF protection)
 
         for (let run = 1; run <= args.runs; run++) {
-        done++;
-        const tag = `[${done}/${totalScans}] ${site.label} run ${run}:`;
+            done++;
+            const tag = `[${done}/${totalScans}] ${site.label} run ${run}:`;
 
-        // An address that is not allowed is recorded as failed, and the batch carries on (UC-11, 2a).
-        if (!check.ok) {
-            failed++;
-            appendRow(scansFile, [site.label, site.url, run, '', 'failed', 'URL not allowed: ' + check.reason]);
-            console.log(`${tag} skipped. ${check.reason}`);
-            continue;
-        }
+            // An address that is not allowed gets recorded as failed, and the batch carries on (UC-11, 2a).
+            if (!check.ok) {
+                failed++;
+                appendRow(scansFile, [site.label, site.url, run, '', 'failed', 'URL not allowed: ' + check.reason]);
+                console.log(`${tag} skipped. ${check.reason}`);
+                continue;
+            }
 
-        // Add the scan to the queue. This skips the web rate limit because it calls the repository directly.
-        const queued = await scanRepository.createScan({ userId: user.id, url: check.url });
-        const scan = await waitForScan(queued.id);
+            // Add the scan to the queue. This skips the web rate limit because it calls the repository directly, so
+            // the 10 an hour does not apply here.
+            const queued = await scanRepository.createScan({ userId: user.id, url: check.url });
+            const scan = await waitForScan(queued.id);
 
-        // If we gave up waiting, the scan is still queued or running. We record that honestly.
-        const finished = scan.status === 'complete' || scan.status === 'failed';
-        const status = finished ? scan.status : 'gave_up_waiting';
-        const error = finished ? scan.error_message : 'The batch stopped waiting after 5 minutes.';
+            // If I gave up waiting, the scan is still queued or running. Record that as it is, do not call it a
+            // failure.
+            const finished = scan.status === 'complete' || scan.status === 'failed';
+            const status = finished ? scan.status : 'gave_up_waiting';
+            const error = finished ? scan.error_message : 'The batch stopped waiting after 5 minutes.';
 
-        const ruleRows = scan.status === 'complete' ? await scanRepository.getReportViolations(scan.id) : [];
+            const ruleRows = scan.status === 'complete' ? await scanRepository.getReportViolations(scan.id) : [];
 
-        appendRow(scansFile, [
-            site.label, site.url, run, scan.id, status, error || '',
-            scan.queued_at && new Date(scan.queued_at).toISOString(),
-            scan.started_at && new Date(scan.started_at).toISOString(),
-            scan.completed_at && new Date(scan.completed_at).toISOString(),
-            seconds(scan.queued_at, scan.started_at),
-            seconds(scan.started_at, scan.completed_at),
-            seconds(scan.queued_at, scan.completed_at),
-            scan.engine_version || '',
-            ruleRows.length,
-            scan.total_affected ?? '',
-            scan.incomplete_count ?? '',
-        ]);
-
-        // One row per violation. The rows come sorted by score, so the position is the rank (Experiment 2).
-        ruleRows.forEach((v, index) => {
-            appendRow(violationsFile, [
-            site.label, site.url, run, scan.id, index + 1, v.rule_id, v.impact, v.wcag_criterion,
-            v.affected_count, v.priority_score, v.priority_band, v.effort_band,
+            appendRow(scansFile, [
+                site.label,
+                site.url,
+                run,
+                scan.id,
+                status,
+                error || '',
+                scan.queued_at && new Date(scan.queued_at).toISOString(),
+                scan.started_at && new Date(scan.started_at).toISOString(),
+                scan.completed_at && new Date(scan.completed_at).toISOString(),
+                seconds(scan.queued_at, scan.started_at),
+                seconds(scan.started_at, scan.completed_at),
+                seconds(scan.queued_at, scan.completed_at),
+                scan.engine_version || '',
+                ruleRows.length,
+                scan.total_affected ?? '',
+                scan.incomplete_count ?? '',
             ]);
-        });
 
-        if (scan.status === 'complete') {
-            completed++;
-            scanTimes.push(Number(seconds(scan.started_at, scan.completed_at)));
-            console.log(`${tag} complete in ${seconds(scan.started_at, scan.completed_at)} s (${ruleRows.length} rule types, ${scan.total_affected} affected)`);
-        } else {
-            failed++;
-            console.log(`${tag} ${status}. ${error}`);
-        }
+            // One row per violation. The rows come sorted by score, so the position is the rank (E2 uses this to
+            // check the order is the same every run).
+            ruleRows.forEach((v, index) => {
+                appendRow(violationsFile, [
+                    site.label,
+                    site.url,
+                    run,
+                    scan.id,
+                    index + 1,
+                    v.rule_id,
+                    v.impact,
+                    v.wcag_criterion,
+                    v.affected_count,
+                    v.priority_score,
+                    v.priority_band,
+                    v.effort_band,
+                ]);
+            });
+
+            if (scan.status === 'complete') {
+                completed++;
+                scanTimes.push(Number(seconds(scan.started_at, scan.completed_at)));
+                console.log(
+                    `${tag} complete in ${seconds(scan.started_at, scan.completed_at)} s (${ruleRows.length} rule types, ${scan.total_affected} affected)`
+                );
+            } else {
+                failed++;
+                console.log(`${tag} ${status}. ${error}`);
+            }
         }
     }
 
@@ -228,7 +277,7 @@ async function main() {
     console.log(`Success rate: ${((completed / totalScans) * 100).toFixed(1)}%. Mean scan time: ${mean} s.`);
     console.log('Wrote ' + scansFile);
     console.log('Wrote ' + violationsFile);
-    process.exit(0); // closes the database connection too
+    process.exit(0); // closes the database connection too, otherwise the script hangs
 }
 
 main().catch((err) => {

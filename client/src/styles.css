@@ -1,8 +1,8 @@
-    /* ---------------------------------------------------------------
+/* ---------------------------------------------------------------
     AccessLens NZ styles.
     The look is based on Aotearoa: ocean navy, pounamu (greenstone) green and kowhai yellow.
     Every text colour below was checked for at least 4.5 to 1 contrast, because this tool
-    tells other people to fix their contrast, so our own pages have to pass it too.
+    tells other people to fix their contrast, so my own pages have to pass it too.
     Colours are defined once here and used everywhere.
     --------------------------------------------------------------- */
 :root {
@@ -23,20 +23,25 @@
     --later: #2f6b1f; /* fern green */
     --danger: #b3202d;
     --danger-bg: #fdf1f1;
-    }
+}
 
 * {
     box-sizing: border-box;
-    }
+}
 
 body {
     margin: 0;
-    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-family:
+        system-ui,
+        -apple-system,
+        'Segoe UI',
+        Roboto,
+        sans-serif;
     font-size: 1.0625rem; /* a little bigger than the default, easier to read */
     line-height: 1.6;
     color: var(--ink);
     background: var(--mist);
-    }
+}
 
 /* The page is a column: header at the top, content in the middle, footer at the bottom.
  The content grows to fill the space, so the footer sits at the bottom on short pages. */
@@ -44,11 +49,11 @@ body {
     display: flex;
     flex-direction: column;
     min-height: 100vh;
-    }
+}
 
 main {
     flex: 1;
-    }
+}
 
 /* Keeps the page a comfortable reading width and centred.
 width: 100% stops it shrinking inside the column layout above. */
@@ -57,14 +62,14 @@ width: 100% stops it shrinking inside the column layout above. */
     max-width: 760px;
     margin: 0 auto;
     padding: 1.5rem 1rem 3rem;
-    }
+}
 
 h1,
 h2,
 h3 {
     color: var(--navy);
     line-height: 1.25;
-    }
+}
 
 /* A short yellow bar under each page's main heading. It is decoration only. */
 main h1::after {
@@ -75,16 +80,16 @@ main h1::after {
     margin-top: 0.5rem;
     background: var(--kowhai);
     border-radius: 2px;
-    }
+}
 
-    /* A clear outline on whatever has keyboard focus. Never remove this. */
-    :focus-visible {
+/* A clear outline on whatever has keyboard focus. Never remove this. */
+:focus-visible {
     outline: 3px solid var(--navy);
     outline-offset: 2px;
-    }
+}
 
-    /* ---------- Header ---------- */
-    .site-header {
+/* ---------- Header ---------- */
+.site-header {
     background-color: var(--navy);
     border-top: 4px solid var(--kowhai);
     /* Three layers of mountains along the bottom edge. The front layer is the same colour as the
@@ -94,9 +99,9 @@ main h1::after {
     background-repeat: no-repeat;
     background-position: bottom;
     background-size: 100% 64px;
-    }
+}
 
-    .header-row {
+.header-row {
     display: flex;
     flex-wrap: wrap; /* on a narrow screen the button moves under the name */
     justify-content: space-between;
@@ -104,47 +109,47 @@ main h1::after {
     gap: 0.75rem;
     padding-top: 1.25rem;
     padding-bottom: 4.25rem; /* leaves room for the mountains */
-    }
+}
 
-    .site-name {
+.site-name {
     display: block;
     color: #ffffff;
     font-size: 1.6rem;
     font-weight: 700;
     line-height: 1.2;
-    }
+}
 
-    .site-tagline {
+.site-tagline {
     display: block;
     color: #cfe3dd;
     font-size: 0.95rem;
-    }
+}
 
-    /* Inside the dark header the focus outline must be light, or it would disappear. */
-    .site-header :focus-visible {
+/* Inside the dark header the focus outline must be light, or it would disappear. */
+.site-header :focus-visible {
     outline-color: #ffffff;
-    }
+}
 
-    /* ---------- Footer ---------- */
-    .site-footer {
+/* ---------- Footer ---------- */
+.site-footer {
     color: #cfe3dd;
     background: var(--navy);
-    }
+}
 
-    .site-footer .container {
+.site-footer .container {
     padding-top: 1.25rem;
     padding-bottom: 1.25rem;
-    }
+}
 
-    .site-footer p {
+.site-footer p {
     margin: 0;
     font-size: 0.95rem;
-    }
+}
 
-    /* ---------- Buttons ---------- */
-    /* Buttons are at least 44px tall so they are easy to tap. */
-    button,
-    .button {
+/* ---------- Buttons ---------- */
+/* Buttons are at least 44px tall so they are easy to tap. */
+button,
+.button {
     min-height: 44px;
     padding: 0.5rem 1.25rem;
     font: inherit;
@@ -154,53 +159,53 @@ main h1::after {
     border: 2px solid var(--pounamu);
     border-radius: 8px;
     cursor: pointer;
-    }
+}
 
-    button:hover {
+button:hover {
     background: var(--pounamu-dark);
     border-color: var(--pounamu-dark);
-    }
+}
 
-    button:disabled {
+button:disabled {
     opacity: 0.6;
     cursor: not-allowed;
-    }
+}
 
-    /* A quieter button for secondary actions. */
-    button.secondary {
+/* A quieter button for secondary actions. */
+button.secondary {
     color: var(--pounamu);
     background: var(--card);
-    }
+}
 
-    button.secondary:hover {
+button.secondary:hover {
     color: var(--pounamu-dark);
     background: var(--mist);
-    }
+}
 
-    /* The Log out button on the dark header: white outline, no fill. */
-    .site-header button.secondary {
+/* The Log out button on the dark header: white outline, no fill. */
+.site-header button.secondary {
     color: #ffffff;
     background: transparent;
     border-color: #ffffff;
-    }
+}
 
-    .site-header button.secondary:hover {
+.site-header button.secondary:hover {
     color: #ffffff;
     background: rgba(255, 255, 255, 0.18);
     border-color: #ffffff;
-    }
+}
 
-    /* A soft colour change when you hover, but only for people who have not asked for less movement. */
-    @media (prefers-reduced-motion: no-preference) {
+/* A soft colour change when you hover, but only for people who have not asked for less movement. */
+@media (prefers-reduced-motion: no-preference) {
     button,
     a.button {
         transition: background-color 0.15s ease;
     }
-    }
+}
 
-    /* A button that looks like a normal link, for "switch to the other form". */
-    button.link-button,
-    button.link-button:hover {
+/* A button that looks like a normal link, for "switch to the other form". */
+button.link-button,
+button.link-button:hover {
     min-height: 44px;
     padding: 0;
     color: var(--pounamu);
@@ -208,25 +213,25 @@ main h1::after {
     text-decoration: underline;
     background: none;
     border-color: transparent;
-    }
+}
 
-    button.link-button:hover {
+button.link-button:hover {
     color: var(--pounamu-dark);
-    }
+}
 
-    /* ---------- Forms ---------- */
-    .field {
+/* ---------- Forms ---------- */
+.field {
     margin-bottom: 1rem;
-    }
+}
 
-    .field label {
+.field label {
     display: block;
     margin-bottom: 0.25rem;
     font-weight: 600;
-    }
+}
 
-    .field input,
-    .field select {
+.field input,
+.field select {
     width: 100%;
     min-height: 44px;
     padding: 0.5rem 0.75rem;
@@ -235,57 +240,57 @@ main h1::after {
     background: var(--card);
     border: 2px solid #5a6b72; /* 5 to 1 against white, so the box edge is easy to see */
     border-radius: 8px;
-    }
+}
 
-    .hint {
+.hint {
     margin: 0.25rem 0 0;
     color: var(--muted);
     font-size: 0.95rem;
-    }
+}
 
-    /* Error messages. The text says what is wrong, so we never rely on colour alone. */
-    .error {
+/* Error messages. The text says what is wrong, so I never rely on colour alone. */
+.error {
     margin: 0 0 1rem;
     padding: 0.75rem 1rem;
     color: var(--danger);
     background: var(--danger-bg);
     border: 2px solid var(--danger);
     border-radius: 8px;
-    }
+}
 
-    /* ---------- Cards ---------- */
-    .card {
+/* ---------- Cards ---------- */
+.card {
     padding: 1.25rem;
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 12px;
     box-shadow: 0 1px 3px rgba(12, 45, 63, 0.1);
-    }
+}
 
-    /* Long web addresses have no spaces, so we let them break to fit the screen. */
-    .url-text {
+/* Long web addresses have no spaces, so I let them break to fit the screen. */
+.url-text {
     font-weight: 600;
     word-break: break-all;
-    }
+}
 
-    /* We move focus to the page heading with code. It does not need a big outline, because
+/* The code moves focus to the page heading. It does not need a big outline, because
     people do not tab to it. Everything people can click or type in keeps its outline. */
-    h1[tabindex='-1']:focus {
+h1[tabindex='-1']:focus {
     outline: none;
-    }
+}
 
-    /* ---------- Report ---------- */
-    .report-group {
+/* ---------- Report ---------- */
+.report-group {
     margin-top: 2rem;
-    }
+}
 
-    .report-group-intro {
+.report-group-intro {
     margin-top: 0;
     color: var(--muted);
-    }
+}
 
-    /* Each problem is a white card with a coloured edge. The group name is also written in words. */
-    .problem {
+/* Each problem is a white card with a coloured edge. The group name is also written in words. */
+.problem {
     margin: 1rem 0;
     padding: 1rem 1.25rem;
     background: var(--card);
@@ -293,119 +298,119 @@ main h1::after {
     border-left-width: 8px;
     border-radius: 12px;
     box-shadow: 0 1px 3px rgba(12, 45, 63, 0.1);
-    }
+}
 
-    .problem-first {
+.problem-first {
     border-left-color: var(--first);
-    }
-    .problem-next {
+}
+.problem-next {
     border-left-color: var(--next);
-    }
-    .problem-later {
+}
+.problem-later {
     border-left-color: var(--later);
-    }
+}
 
-    .problem h3 {
+.problem h3 {
     margin-top: 0;
-    }
+}
 
-    .problem h4 {
+.problem h4 {
     margin: 1rem 0 0.25rem;
     font-size: 1rem;
     color: var(--navy);
-    }
+}
 
-    .meta {
+.meta {
     margin: 0;
     color: var(--muted);
-    }
+}
 
-    details {
+details {
     margin-top: 1rem;
-    }
+}
 
-    summary {
+summary {
     padding: 0.5rem 0;
     color: var(--pounamu);
     font-weight: 600;
     cursor: pointer;
-    }
+}
 
-    .element-list {
+.element-list {
     padding-left: 1.25rem;
-    }
+}
 
-    .element-list li {
+.element-list li {
     margin-bottom: 0.75rem;
-    }
+}
 
-    /* Code from other sites can be very long, so we let it wrap instead of scrolling sideways. */
-    code {
+/* Code from other sites can be very long, so I let it wrap instead of scrolling sideways. */
+code {
     padding: 0.1rem 0.3rem;
     font-family: ui-monospace, Consolas, monospace;
     font-size: 0.9rem;
     word-break: break-all;
     background: var(--mist);
     border-radius: 4px;
-    }
+}
 
-    .selector {
+.selector {
     display: block;
     color: var(--muted);
     font-size: 0.85rem;
     word-break: break-all;
-    }
+}
 
-    /* The technical details list: names on the left, values on the right. */
-    dl.tech {
+/* The technical details list: names on the left, values on the right. */
+dl.tech {
     display: grid;
     grid-template-columns: max-content 1fr;
     gap: 0.25rem 1rem;
-    }
+}
 
-    dl.tech dt {
+dl.tech dt {
     font-weight: 600;
-    }
+}
 
-    dl.tech dd {
+dl.tech dd {
     margin: 0;
-    }
+}
 
-    /* ---------- Buttons rows and comparison ---------- */
-    /* A row of buttons that wraps onto the next line on a narrow screen. */
-    .button-row {
+/* ---------- Buttons rows and comparison ---------- */
+/* A row of buttons that wraps onto the next line on a narrow screen. */
+.button-row {
     display: flex;
     flex-wrap: wrap;
     gap: 0.75rem;
     margin-top: 1rem;
-    }
+}
 
-    /* The CSV download is a link, but it looks like a button. */
-    a.button {
+/* The CSV download is a link, but it looks like a button. */
+a.button {
     display: inline-flex;
     align-items: center;
     text-decoration: none;
-    }
+}
 
-    a.button:hover {
+a.button:hover {
     background: var(--pounamu-dark);
     border-color: var(--pounamu-dark);
-    }
+}
 
-    a.button.secondary {
+a.button.secondary {
     color: var(--pounamu);
     background: var(--card);
-    }
+}
 
-    a.button.secondary:hover {
+a.button.secondary:hover {
     color: var(--pounamu-dark);
     background: var(--mist);
-    }
+}
 
-    .compare-list {
+.compare-list {
     padding-left: 1.25rem;
-    }
+}
 
-    .compare-list li {
+.compare-list li {
     margin-bottom: 1rem;
-    }
+}

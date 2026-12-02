@@ -1,3 +1,6 @@
+// Tests for authService. The repositories are mocked, so no database is needed.
+// argon2 is real, because I want to check the password really gets hashed.
+
 jest.mock('../src/repositories/userRepository');
 jest.mock('../src/repositories/sessionRepository');
 
@@ -6,6 +9,7 @@ const userRepository = require('../src/repositories/userRepository');
 const sessionRepository = require('../src/repositories/sessionRepository');
 const authService = require('../src/services/authService');
 
+// Reset the fake calls before every test so one test cannot affect the next.
 beforeEach(() => {
     jest.clearAllMocks();
     userRepository.createUser.mockResolvedValue({ id: 'u1', email: 'owner@example.nz' });
@@ -41,7 +45,7 @@ describe('register', () => {
     test('refuses an email that is already registered', async () => {
         userRepository.createUser.mockRejectedValue({ code: '23505' }); // Postgres "already exists"
         await expect(authService.register('owner@example.nz', 'a-long-password')).rejects.toMatchObject({
-        code: 'EMAIL_TAKEN',
+            code: 'EMAIL_TAKEN',
         });
     });
 });
@@ -60,12 +64,12 @@ describe('login', () => {
         const hash = await argon2.hash('correct-password', { type: argon2.argon2id });
         userRepository.findByEmail.mockResolvedValueOnce({ id: 'u1', email: 'owner@example.nz', password_hash: hash });
         await expect(authService.login('owner@example.nz', 'wrong-password')).rejects.toMatchObject({
-        code: 'INVALID_CREDENTIALS',
+            code: 'INVALID_CREDENTIALS',
         });
 
         userRepository.findByEmail.mockResolvedValueOnce(undefined);
         await expect(authService.login('nobody@example.nz', 'whatever-password')).rejects.toMatchObject({
-        code: 'INVALID_CREDENTIALS',
+            code: 'INVALID_CREDENTIALS',
         });
     });
 });

@@ -1,3 +1,6 @@
+// Tests for comparisonService. compareViolations is just a function, so those tests need no mocks at all.
+// getComparison needs the two repositories, which are mocked.
+
 jest.mock('../src/repositories/scanRepository');
 jest.mock('../src/repositories/comparisonRepository');
 
@@ -8,19 +11,19 @@ const { compareViolations, getComparison } = require('../src/services/comparison
 describe('compareViolations', () => {
     test('sorts rules into fixed, remaining and new', () => {
         const baseline = [
-        { rule_id: 'image-alt', affected_count: 10 },
-        { rule_id: 'label', affected_count: 4 },
+            { rule_id: 'image-alt', affected_count: 10 },
+            { rule_id: 'label', affected_count: 4 },
         ];
         const rescan = [
-        { rule_id: 'label', affected_count: 1 },
-        { rule_id: 'color-contrast', affected_count: 6 },
+            { rule_id: 'label', affected_count: 1 },
+            { rule_id: 'color-contrast', affected_count: 6 },
         ];
         const result = compareViolations(baseline, rescan);
 
         expect(result.items).toEqual([
-        { ruleId: 'image-alt', status: 'fixed', beforeCount: 10, afterCount: 0 },
-        { ruleId: 'label', status: 'remaining', beforeCount: 4, afterCount: 1 },
-        { ruleId: 'color-contrast', status: 'new', beforeCount: 0, afterCount: 6 },
+            { ruleId: 'image-alt', status: 'fixed', beforeCount: 10, afterCount: 0 },
+            { ruleId: 'label', status: 'remaining', beforeCount: 4, afterCount: 1 },
+            { ruleId: 'color-contrast', status: 'new', beforeCount: 0, afterCount: 6 },
         ]);
         expect(result.fixedCount).toBe(1);
         expect(result.remainingCount).toBe(1);
@@ -28,10 +31,7 @@ describe('compareViolations', () => {
     });
 
     test('the change is the new total minus the baseline total', () => {
-        const result = compareViolations(
-        [{ rule_id: 'a', affected_count: 10 }],
-        [{ rule_id: 'a', affected_count: 3 }]
-        );
+        const result = compareViolations([{ rule_id: 'a', affected_count: 10 }], [{ rule_id: 'a', affected_count: 3 }]);
         expect(result.elementChange).toBe(-7);
     });
 
@@ -51,7 +51,7 @@ describe('getComparison', () => {
         scanRepository.getScanForUser.mockImplementation(async (id) => (id === 'n1' ? rescan : baseline));
     });
 
-    test('returns null for a scan that is not the user\'s', async () => {
+    test("returns null for a scan that is not the user's", async () => {
         scanRepository.getScanForUser.mockResolvedValue(null);
         expect(await getComparison('n1', 'someone-else')).toBeNull();
     });
@@ -63,11 +63,23 @@ describe('getComparison', () => {
 
     test('works the comparison out when none is saved yet, then groups it', async () => {
         const saved = {
-        element_change: -7,
-        items: [
-            { rule_id: 'image-alt', status: 'fixed', before_count: 10, after_count: 0, title: 'Pictures need a short description' },
-            { rule_id: 'label', status: 'remaining', before_count: 4, after_count: 3, title: 'Form boxes need labels' },
-        ],
+            element_change: -7,
+            items: [
+                {
+                    rule_id: 'image-alt',
+                    status: 'fixed',
+                    before_count: 10,
+                    after_count: 0,
+                    title: 'Pictures need a short description',
+                },
+                {
+                    rule_id: 'label',
+                    status: 'remaining',
+                    before_count: 4,
+                    after_count: 3,
+                    title: 'Form boxes need labels',
+                },
+            ],
         };
         comparisonRepository.getComparison.mockResolvedValueOnce(null).mockResolvedValueOnce(saved);
         comparisonRepository.getViolationCounts.mockResolvedValue([]);

@@ -1,3 +1,6 @@
+-- Tables for AccessLens NZ (Section 4.4). Every CREATE uses IF NOT EXISTS, so running this twice is safe.
+-- Reminder: only two indexes are made at the bottom. The other three in Table 4.3 are not created yet.
+
 CREATE TABLE IF NOT EXISTS users (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     email varchar(254) NOT NULL UNIQUE,

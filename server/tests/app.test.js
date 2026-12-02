@@ -1,3 +1,7 @@
+// The only tests that go through the real Express app (supertest), so they check the routes, the cookie
+// check and the standard error format together. No database is touched, because both requests are
+// turned away before they get that far.
+
 const request = require('supertest');
 const app = require('../src/app');
 

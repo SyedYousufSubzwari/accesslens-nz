@@ -1,51 +1,48 @@
-// Repository for comparisons: the only place that talks to the database about them.
-const pool = require('../db'); // use the same line as at the top of scanRepository.js
+// Repository for comparisons: the only file that talks to the database about them.
+const pool = require('../db'); // None
 
-// How many elements each rule affects in one scan. This is all we need to compare two scans.
+// How many elements each rule affects in one scan. That is all I need to compare two scans.
 async function getViolationCounts(scanId) {
-    const result = await pool.query(
-        'SELECT rule_id, affected_count FROM violations WHERE scan_id = $1',
-        [scanId]
-    );
+    const result = await pool.query('SELECT rule_id, affected_count FROM violations WHERE scan_id = $1', [scanId]);
     return result.rows;
 }
 
-// Saves a comparison and its items together, so we never keep half of one.
+// Saves a comparison and its items together in one transaction, so I never end up with half of one.
 async function saveComparison(baselineScanId, newScanId, comparison) {
     const client = await pool.connect();
     try {
         await client.query('BEGIN');
 
-        // new_scan_id is unique. If two requests try to save at the same moment,
+        // new_scan_id is unique. If two requests try to save at the same moment (like a double click),
         // ON CONFLICT DO NOTHING lets the first win and the second does nothing.
         const result = await client.query(
-        `INSERT INTO comparisons
+            `INSERT INTO comparisons
             (baseline_scan_id, new_scan_id, fixed_count, remaining_count, new_count, element_change)
         VALUES ($1, $2, $3, $4, $5, $6)
         ON CONFLICT (new_scan_id) DO NOTHING
         RETURNING id`,
-        [
-            baselineScanId,
-            newScanId,
-            comparison.fixedCount,
-            comparison.remainingCount,
-            comparison.newCount,
-            comparison.elementChange,
-        ]
+            [
+                baselineScanId,
+                newScanId,
+                comparison.fixedCount,
+                comparison.remainingCount,
+                comparison.newCount,
+                comparison.elementChange,
+            ]
         );
 
         if (result.rowCount === 0) {
-        await client.query('ROLLBACK'); // someone else saved it first
-        return;
+            await client.query('ROLLBACK'); // someone else saved it first
+            return;
         }
 
         const comparisonId = result.rows[0].id;
         for (const item of comparison.items) {
-        await client.query(
-            `INSERT INTO comparison_items (comparison_id, rule_id, status, before_count, after_count)
+            await client.query(
+                `INSERT INTO comparison_items (comparison_id, rule_id, status, before_count, after_count)
             VALUES ($1, $2, $3, $4, $5)`,
-            [comparisonId, item.ruleId, item.status, item.beforeCount, item.afterCount]
-        );
+                [comparisonId, item.ruleId, item.status, item.beforeCount, item.afterCount]
+            );
         }
 
         await client.query('COMMIT');
@@ -53,12 +50,12 @@ async function saveComparison(baselineScanId, newScanId, comparison) {
         await client.query('ROLLBACK');
         throw err;
     } finally {
-        client.release(); // always give the connection back
+        client.release(); // always give the connection back to the pool
     }
 }
 
-// Loads a saved comparison with a plain-language title for each item. Returns null if there is none.
-// The title join works like the report: a rule with no guidance uses the 'fallback' entry.
+// Loads a saved comparison with a simple title for each item. Returns null if there is none.
+// The title join works the same as the report one: a rule with no guidance uses the 'fallback' entry.
 async function getComparison(newScanId) {
     const main = await pool.query('SELECT * FROM comparisons WHERE new_scan_id = $1', [newScanId]);
     if (main.rows.length === 0) return null;

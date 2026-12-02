@@ -1,3 +1,5 @@
+// Tests for axeFormatter: the criterion from the tags, the cap of 50 elements and the 200 character cut.
+
 const { formatViolations, wcagCriterionFromTags } = require('../src/services/axeFormatter');
 
 describe('wcagCriterionFromTags', () => {
@@ -24,12 +26,22 @@ describe('formatViolations', () => {
 
     test('cuts long HTML snippets to 200 characters', () => {
         const longHtml = '<div>' + 'x'.repeat(500) + '</div>';
-        const result = formatViolations([{ id: 'region', impact: 'moderate', tags: [], count: 1, nodes: [{ target: ['div'], html: longHtml }] }]);
+        const result = formatViolations([
+            { id: 'region', impact: 'moderate', tags: [], count: 1, nodes: [{ target: ['div'], html: longHtml }] },
+        ]);
         expect(result[0].elements[0].html.length).toBeLessThanOrEqual(200);
     });
 
     test('joins selectors from inside iframes into one string', () => {
-        const result = formatViolations([{ id: 'label', impact: 'critical', tags: [], count: 1, nodes: [{ target: [['iframe', 'input']], html: '<input>' }] }]);
+        const result = formatViolations([
+            {
+                id: 'label',
+                impact: 'critical',
+                tags: [],
+                count: 1,
+                nodes: [{ target: [['iframe', 'input']], html: '<input>' }],
+            },
+        ]);
         expect(result[0].elements[0].selector).toBe('iframe input');
     });
 

@@ -1,9 +1,12 @@
+// Tests for reportService. Only scanRepository is mocked, so this checks the grouping, the order and the
+// messages for a scan that is not finished.
+
 jest.mock('../src/repositories/scanRepository');
 
 const scanRepository = require('../src/repositories/scanRepository');
 const { getReport } = require('../src/services/reportService');
 
-// A finished scan, shaped like a row from the database.
+// A finished scan, shaped like a row from the database (so same column names).
 const completeScan = {
     id: 's1',
     url: 'https://example.nz/',
@@ -14,17 +17,43 @@ const completeScan = {
     incomplete_count: 0,
 };
 
-// Two violation rows, already sorted by score the way the SQL returns them.
-// Scores arrive as text from the database, which is why the service converts them.
+// Two violation rows, already sorted by score the way the SQL gives them.
+// Scores arrive as text from the database (pg does that for numeric), which is why the service turns them into
+// numbers.
 const violationRows = [
-    { id: 'v1', rule_id: 'image-alt', wcag_criterion: '1.1.1', impact: 'critical', affected_count: 12,
-        priority_score: '14.28', priority_band: 'first', effort_band: 'low', title: 'Images need descriptions',
-        what_is_wrong: 'x', who_it_affects: 'y', fix_steps: ['Open the image settings.'], builder_notes: null },
-    { id: 'v2', rule_id: 'link-name', wcag_criterion: '2.4.4', impact: 'serious', affected_count: 3,
-        priority_score: '5.10', priority_band: 'next', effort_band: 'low', title: 'Links need names',
-        what_is_wrong: 'x', who_it_affects: 'y', fix_steps: ['Add link text.'], builder_notes: null },
+    {
+        id: 'v1',
+        rule_id: 'image-alt',
+        wcag_criterion: '1.1.1',
+        impact: 'critical',
+        affected_count: 12,
+        priority_score: '14.28',
+        priority_band: 'first',
+        effort_band: 'low',
+        title: 'Images need descriptions',
+        what_is_wrong: 'x',
+        who_it_affects: 'y',
+        fix_steps: ['Open the image settings.'],
+        builder_notes: null,
+    },
+    {
+        id: 'v2',
+        rule_id: 'link-name',
+        wcag_criterion: '2.4.4',
+        impact: 'serious',
+        affected_count: 3,
+        priority_score: '5.10',
+        priority_band: 'next',
+        effort_band: 'low',
+        title: 'Links need names',
+        what_is_wrong: 'x',
+        who_it_affects: 'y',
+        fix_steps: ['Add link text.'],
+        builder_notes: null,
+    },
 ];
 
+// Every test starts from the complete scan and the two rows, and changes only what it needs to.
 beforeEach(() => {
     jest.clearAllMocks();
     scanRepository.getScanForUser.mockResolvedValue(completeScan);
@@ -34,7 +63,7 @@ beforeEach(() => {
     ]);
 });
 
-test('returns null when the scan is not the user\'s', async () => {
+test("returns null when the scan is not the user's", async () => {
     scanRepository.getScanForUser.mockResolvedValue(null);
     expect(await getReport('s1', 'someone-else')).toBeNull();
 });
@@ -60,9 +89,7 @@ test('puts each violation in the right group with its score as a number', async 
 
 test('attaches the stored elements to the right violation', async () => {
     const report = await getReport('s1', 'u1');
-    expect(report.groups.first.items[0].elements).toEqual([
-        { selector: 'img.hero', snippet: '<img src="a.jpg">' },
-    ]);
+    expect(report.groups.first.items[0].elements).toEqual([{ selector: 'img.hero', snippet: '<img src="a.jpg">' }]);
     expect(report.groups.next.items[0].elements).toEqual([]); // v2 has none stored
 });
 

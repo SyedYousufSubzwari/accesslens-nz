@@ -1,3 +1,5 @@
+// Tests for csvExport: the quoting rules, the formula protection (CSV injection) and the row order.
+
 const { reportToCsv, cell } = require('../src/services/csvExport');
 
 describe('cell', () => {
@@ -20,12 +22,23 @@ describe('cell', () => {
 describe('reportToCsv', () => {
     const report = {
         groups: {
-        first: {
-            label: 'Fix first',
-            items: [{ title: 'Pictures need a short description', whatIsWrong: 'No text, so screen readers skip it', ruleId: 'image-alt', wcagCriterion: '1.1.1', impact: 'critical', affectedCount: 10, score: 20.39, effort: 'low' }],
-        },
-        next: { label: 'Fix next', items: [] },
-        later: { label: 'Fix later', items: [] },
+            first: {
+                label: 'Fix first',
+                items: [
+                    {
+                        title: 'Pictures need a short description',
+                        whatIsWrong: 'No text, so screen readers skip it',
+                        ruleId: 'image-alt',
+                        wcagCriterion: '1.1.1',
+                        impact: 'critical',
+                        affectedCount: 10,
+                        score: 20.39,
+                        effort: 'low',
+                    },
+                ],
+            },
+            next: { label: 'Fix next', items: [] },
+            later: { label: 'Fix later', items: [] },
         },
     };
 

@@ -1,5 +1,6 @@
 // Dev tool: node scripts/try-save.js https://some-site.com
-// Creates a test user and a scan, runs it, and prints what was saved.
+// Makes a test user and a scan, runs it, and prints what got saved. Handy to check the whole path (runner, scoring,
+// database) without the website.
 require('dotenv').config();
 const pool = require('../src/db');
 const scanRepository = require('../src/repositories/scanRepository');
@@ -14,9 +15,10 @@ async function main() {
     }
 
     try {
-        // Make (or find) a test user. This is a dev script, so it talks to the database directly.
+        // Make (or find) a test user. It is a dev script, so it talks to the database directly. Remember: this
+        // test@accesslens.local user stays in the database, so delete it before I share the site.
         const user = await pool.query(
-        `INSERT INTO users (email, password_hash)
+            `INSERT INTO users (email, password_hash)
         VALUES ('test@accesslens.local', 'not-a-real-hash')
         ON CONFLICT (email) DO UPDATE SET email = EXCLUDED.email
         RETURNING id`
@@ -32,9 +34,9 @@ async function main() {
         console.log('Total affected:', saved.total_affected, '| needs a human check:', saved.incomplete_count);
 
         const rows = await pool.query(
-        `SELECT rule_id, impact, affected_count, priority_score, priority_band, effort_band
+            `SELECT rule_id, impact, affected_count, priority_score, priority_band, effort_band
         FROM violations WHERE scan_id = $1 ORDER BY priority_score DESC`,
-        [scan.id]
+            [scan.id]
         );
         console.table(rows.rows);
     } finally {

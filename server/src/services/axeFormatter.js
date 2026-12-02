@@ -1,13 +1,17 @@
 // ---------------------------------------------------------------
-// Turns the raw output of axe-core into the simple shape we store
-// and score. It has no browser or database code, so it is easy to test.
+// Turns the raw output of axe-core into the simple shape I store
+// and score. No browser or database code in here, so it is easy to test (axeFormatter.test.js).
 // ---------------------------------------------------------------
 
-const MAX_ELEMENTS_STORED = 50;  // we keep at most 50 example elements per violation
-const MAX_SNIPPET_LENGTH = 200;  // and cut each HTML snippet to 200 characters
+// keep at most 50 example elements per violation, enough to find the problem without a huge table
+const MAX_ELEMENTS_STORED = 50;
+// and cut each HTML snippet to 200 characters (scanRunner already cuts it to 500 inside the page to keep the transfer
+// small)
+const MAX_SNIPPET_LENGTH = 200;
 
 // axe-core tags look like 'wcag111' for criterion 1.1.1 or 'wcag1411' for 1.4.11.
-// Level tags like 'wcag2a' or 'wcag21aa' contain letters, so they do NOT match.
+// Level tags like 'wcag2a' or 'wcag21aa' have letters in them, so they do not match. Remember: only the first
+// matching tag is kept, so a rule that maps to two criteria only shows one.
 function wcagCriterionFromTags(tags = []) {
     for (const tag of tags) {
         const match = /^wcag(\d)(\d)(\d{1,2})$/.exec(tag);
@@ -23,26 +27,27 @@ function truncate(text, maxLength) {
 }
 
 // axe-core reports an element's position as a list of CSS selectors.
-// Elements inside iframes or shadow DOM give a list inside a list, so we flatten it
+// Elements inside iframes or shadow DOM give a list inside a list, so I flatten it
 // into one readable string.
 function selectorToString(target) {
     if (Array.isArray(target)) return target.flat(Infinity).join(' ');
     return String(target);
 }
 
-// Input: the simplified violations the scan runner collects from the page.
+// Input: the simplified violations scanRunner collects from the page.
 // Each one looks like { id, impact, tags, count, nodes: [{ target, html }] }.
 function formatViolations(rawViolations) {
     return rawViolations.map((v) => ({
         ruleId: v.id,
-        // If axe gives no impact we treat the problem as minor, so scoring never crashes.
+        // If axe gives no impact I treat it as minor, so scoring never crashes.
         impact: v.impact || 'minor',
         wcagCriterion: wcagCriterionFromTags(v.tags),
-        // The true number of affected elements, even though we store fewer examples.
+        // The true number of affected elements, even though only up to 50 examples are stored. This number is what
+        // the score uses.
         affectedCount: v.count,
         elements: v.nodes.slice(0, MAX_ELEMENTS_STORED).map((node) => ({
-        selector: selectorToString(node.target),
-        html: truncate(node.html || '', MAX_SNIPPET_LENGTH),
+            selector: selectorToString(node.target),
+            html: truncate(node.html || '', MAX_SNIPPET_LENGTH),
         })),
     }));
 }

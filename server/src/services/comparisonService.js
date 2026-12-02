@@ -1,9 +1,10 @@
-// Comparison service: works out what changed between a baseline scan and a rescan.
+// Comparison service: works out what changed between a baseline scan and a rescan. It matches problems by rule ID, so
+// it counts problem types, not individual elements.
 const comparisonRepository = require('../repositories/comparisonRepository');
 const scanRepository = require('../repositories/scanRepository');
 const AppError = require('../utils/AppError');
 
-// The heart of the feature. A plain function with no database, so it is easy to test.
+// The heart of the feature. Just a function with no database in it, so it is easy to test.
 // Each input is a list like [{ rule_id: 'image-alt', affected_count: 10 }, ...].
 //   fixed     = the rule was in the baseline and is gone now
 //   remaining = the rule is in both scans
@@ -15,14 +16,14 @@ function compareViolations(baselineRows, newRows) {
     const items = [];
     for (const [ruleId, beforeCount] of before) {
         if (after.has(ruleId)) {
-        items.push({ ruleId, status: 'remaining', beforeCount, afterCount: after.get(ruleId) });
+            items.push({ ruleId, status: 'remaining', beforeCount, afterCount: after.get(ruleId) });
         } else {
-        items.push({ ruleId, status: 'fixed', beforeCount, afterCount: 0 });
+            items.push({ ruleId, status: 'fixed', beforeCount, afterCount: 0 });
         }
     }
     for (const [ruleId, afterCount] of after) {
         if (!before.has(ruleId)) {
-        items.push({ ruleId, status: 'new', beforeCount: 0, afterCount });
+            items.push({ ruleId, status: 'new', beforeCount: 0, afterCount });
         }
     }
 
@@ -37,7 +38,7 @@ function compareViolations(baselineRows, newRows) {
     };
 }
 
-// Compares the two scans and saves the result.
+// Compares the two scans and saves the result (the repository does the saving in one transaction).
 async function createComparison(baselineScanId, newScanId) {
     const baselineRows = await comparisonRepository.getViolationCounts(baselineScanId);
     const newRows = await comparisonRepository.getViolationCounts(newScanId);
@@ -58,8 +59,9 @@ async function getComparison(scanId, userId) {
         throw new AppError('NOT_READY', 'This scan has not finished yet.', 409);
     }
 
-    // We work the comparison out the first time someone asks for it, then it is saved and reused.
-    // This also means there is no gap between "scan finished" and "comparison ready".
+    // I work the comparison out the first time someone asks for it, then it is saved and reused.
+    // This also means there is no gap between scan finished and comparison ready, so the worker does not need to do
+    // anything extra.
     let comparison = await comparisonRepository.getComparison(scanId);
     if (!comparison) {
         await createComparison(scan.baseline_scan_id, scanId);
@@ -69,6 +71,7 @@ async function getComparison(scanId, userId) {
         throw new AppError('NO_COMPARISON', 'We could not load the comparison for this scan.', 404);
     }
 
+    // Needed for the before total. The baseline can be missing if it was never this user's, so before can be null.
     const baseline = await scanRepository.getScanForUser(scan.baseline_scan_id, userId);
 
     const groups = {
@@ -78,10 +81,10 @@ async function getComparison(scanId, userId) {
     };
     for (const row of comparison.items) {
         groups[row.status].items.push({
-        ruleId: row.rule_id,
-        title: row.title || row.rule_id,
-        beforeCount: row.before_count,
-        afterCount: row.after_count,
+            ruleId: row.rule_id,
+            title: row.title || row.rule_id,
+            beforeCount: row.before_count,
+            afterCount: row.after_count,
         });
     }
 
@@ -91,14 +94,14 @@ async function getComparison(scanId, userId) {
         url: scan.url,
         completedAt: scan.completed_at,
         totals: {
-        before: baseline ? baseline.total_affected : null,
-        after: scan.total_affected,
-        change: comparison.element_change,
+            before: baseline ? baseline.total_affected : null,
+            after: scan.total_affected,
+            change: comparison.element_change,
         },
         counts: {
-        fixed: groups.fixed.items.length,
-        remaining: groups.remaining.items.length,
-        new: groups.new.items.length,
+            fixed: groups.fixed.items.length,
+            remaining: groups.remaining.items.length,
+            new: groups.new.items.length,
         },
         groups,
     };

@@ -3,11 +3,11 @@ const pool = require('../db');
 
 const router = express.Router();
 
-// Checks the server is up AND can reach the database.
-// Render calls this to decide whether the service is healthy.
+// Checks the server is up and that it can also reach the database.
+// Render calls this to decide if the service is healthy, and the batch tool uses it to wake the site up.
 router.get('/health', async (req, res) => {
     try {
-        await pool.query('SELECT 1'); // the simplest possible database query
+        await pool.query('SELECT 1'); // the smallest query there is, it only proves the connection works
         res.json({ status: 'ok' });
     } catch (err) {
         console.error('Health check failed:', err.message);

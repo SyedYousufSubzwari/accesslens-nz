@@ -1,3 +1,6 @@
+// Tests for scoring. The worked examples are the same numbers as Table 4.5 in the report, so if one of
+// these fails, either the code or the report is wrong.
+
 const { calculateScore, getBand, scoreViolation } = require('../src/services/scoring');
 
 describe('calculateScore: the worked examples in Table 4.5', () => {
@@ -10,14 +13,15 @@ describe('calculateScore: the worked examples in Table 4.5', () => {
         ['region', 'moderate', 1, 1.0, 3.39],
     ];
 
-    test.each(examples)('%s scores %d', (rule, impact, count, barrier, expected) => {
+    // The title has one placeholder for each value in the row, otherwise Jest prints NaN in the test name.
+    test.each(examples)('%s (%s, %i elements, barrier %s) scores %s', (rule, impact, count, barrier, expected) => {
         expect(calculateScore(impact, count, barrier)).toBe(expected);
     });
 });
 
 describe('calculateScore: limits and rules', () => {
     test('the element count is capped at 50', () => {
-        // 50 elements and 500 elements must give exactly the same score.
+        // 50 elements and 500 elements must give exactly the same score, because the count is capped at 50.
         expect(calculateScore('critical', 500, 1.5)).toBe(calculateScore('critical', 50, 1.5));
     });
 

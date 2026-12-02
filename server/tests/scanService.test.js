@@ -1,4 +1,6 @@
-// jest.mock replaces a real file with a fake one for this test.
+// Tests for processScan (scanService): scoring, saving and the failure messages.
+// jest.mock swaps a real file for a fake one in this test. scanRunner is faked so no browser opens,
+// and the repositories are faked so no database is needed.
 jest.mock('../src/services/scanRunner', () => {
     class ScanError extends Error {}
     return { runScan: jest.fn(), ScanError };
@@ -11,12 +13,13 @@ const guidanceRepository = require('../src/repositories/guidanceRepository');
 const { runScan, ScanError } = require('../src/services/scanRunner');
 const { processScan } = require('../src/services/scanService');
 
+// Clear the fake calls, then make getScanById always find the same scan.
 beforeEach(() => {
     jest.clearAllMocks();
     scanRepository.getScanById.mockResolvedValue({ id: 's1', url: 'https://example.com' });
 });
 
-// Builds one fake violation the way the scan runner returns it.
+// Builds one fake violation the way scanRunner gives it back.
 function fakeViolation(ruleId, impact, count) {
     return { ruleId, impact, wcagCriterion: null, affectedCount: count, elements: [] };
 }

@@ -1,20 +1,23 @@
-require('dotenv').config(); // must run before anything reads process.env
+// Where the server starts. npm start runs this file, and npm run dev runs it with auto restart.
+
+require('dotenv').config(); // has to run first, before anything else reads process.env
 
 const app = require('./app');
 const scanWorker = require('./workers/scanWorker');
 const { closeBrowser } = require('./services/scanRunner');
 
+// Render gives me the port in process.env.PORT. Locally it falls back to 3000.
 const PORT = process.env.PORT || 3000;
 
 const server = app.listen(PORT, () => {
     console.log(`Server listening on port ${PORT}`);
-    // Start the background worker once the server is up.
+    // Server is up, so start the worker that runs the queued scans.
     scanWorker.start().catch((err) => console.error('Could not start the scan worker:', err.message));
 });
 
-// Render sends a stop signal when it restarts or redeploys the service.
-// We stop the worker and close the browser tidily. A scan cut off halfway
-// goes back in the queue the next time the server starts.
+// Render sends a stop signal every time it restarts or redeploys the service.
+// I stop the worker and close Chromium properly so nothing is left hanging. A scan cut off halfway
+// goes back in the queue next time the server starts (resetStuckScans in scanRepository).
 async function shutdown() {
     scanWorker.stop();
     server.close();
